@@ -4,9 +4,9 @@ import { Upload, Image as ImageIcon, Download, X, AlertCircle, Type, Layers, Shi
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
 // --- 自定义配置 ---
-// 如果你想永久修改默认头像，请将下方 null 替换为你的图片 URL 字符串
-// 例如: const DEFAULT_AVATAR = "https://github.com/yourname.png";
-const DEFAULT_AVATAR = null; 
+// 这里已经配置为读取项目根目录(public文件夹)下的 author-avatar.png 文件
+// 只要你上传了该文件，程序就会自动显示它
+const DEFAULT_AVATAR = "/author-avatar.png"; 
 
 export default function App() {
   const [baseImage, setBaseImage] = useState(null);
@@ -20,12 +20,13 @@ export default function App() {
     rotation: 0,
   });
   
-  const [isTiled, setIsTiled] = useState(false); // 平铺模式
-  const [hiddenText, setHiddenText] = useState(''); // 隐形水印文字
-  const [tiledPreviewUrl, setTiledPreviewUrl] = useState(null); // 用于平铺模式预览的动态贴图
+  const [isTiled, setIsTiled] = useState(false); 
+  const [hiddenText, setHiddenText] = useState(''); 
+  const [tiledPreviewUrl, setTiledPreviewUrl] = useState(null);
   
-  // 作者头像状态
   const [avatarImage, setAvatarImage] = useState(DEFAULT_AVATAR);
+  // 新增：用于标记头像是否加载失败，如果失败则显示默认占位
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
 
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -88,7 +89,10 @@ export default function App() {
     const file = e.target.files[0];
     if (file && file.type.match('image.*')) {
         const reader = new FileReader();
-        reader.onload = (ev) => setAvatarImage(ev.target.result);
+        reader.onload = (ev) => {
+            setAvatarImage(ev.target.result);
+            setAvatarLoadFailed(false); // 重置失败状态
+        };
         reader.readAsDataURL(file);
     }
   };
@@ -315,9 +319,8 @@ export default function App() {
       <header className="border-b border-cyan-900/30 bg-black/80 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
           <div className="flex items-center gap-4">
-            {/* 新的 Logo 设计 */}
+            {/* Logo */}
             <div className="relative group cursor-default">
-               {/* 光晕效果 */}
                <div className="absolute -inset-1 bg-cyan-500/20 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                <div className="bg-black border border-cyan-500/50 p-2.5 relative rounded-xl shadow-[0_0_15px_rgba(6,182,212,0.15)] group-hover:border-cyan-400 transition-colors">
                   <Layers size={26} className="text-cyan-400" strokeWidth={2.5} />
@@ -330,7 +333,6 @@ export default function App() {
               </h1>
               <div className="flex items-center gap-2">
                 <span className="h-[1px] w-8 bg-cyan-700"></span>
-                {/* 移除版本号 */}
                 <span className="text-[10px] text-cyan-600 tracking-[0.3em] uppercase">Visual Synthesis Unit</span>
               </div>
             </div>
@@ -353,16 +355,23 @@ export default function App() {
                {/* 这里的头像现在是可点击的，并支持上传替换 */}
                <label className="relative cursor-pointer group">
                   <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                  {avatarImage ? (
-                    <img src={avatarImage} alt="avatar" className="w-8 h-8 rounded-full object-cover border border-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.5)] group-hover:shadow-[0_0_15px_cyan] transition-all" />
+                  
+                  {avatarImage && !avatarLoadFailed ? (
+                    <img 
+                      src={avatarImage} 
+                      onError={() => setAvatarLoadFailed(true)} // 如果加载失败，切换到占位符
+                      alt="avatar" 
+                      className="w-8 h-8 rounded-full object-cover border border-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.5)] group-hover:shadow-[0_0_15px_cyan] transition-all" 
+                    />
                   ) : (
                     <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-600 to-purple-600 border border-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.5)] group-hover:shadow-[0_0_15px_cyan] transition-all flex items-center justify-center">
-                       {/* 默认状态下什么都不显示，或者显示一个首字母 */}
+                       {/* 默认占位 */}
                     </div>
                   )}
+                  
                   {/* Hover 提示 */}
-                  <div className="absolute top-full right-0 mt-2 w-max px-2 py-1 bg-black border border-cyan-500 text-[10px] text-cyan-400 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                     点击更换头像
+                  <div className="absolute top-full right-0 mt-2 w-max px-2 py-1 bg-black border border-cyan-500 text-[10px] text-cyan-400 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+                     点击临时更换
                   </div>
                </label>
 
@@ -668,7 +677,6 @@ export default function App() {
           <div className="flex items-center gap-4">
             <span className="hover:text-cyan-400 transition-colors cursor-pointer">PRIVACY_PROTOCOL</span>
             <span className="text-cyan-900">|</span>
-            {/* 移除版本号 */}
             <span className="hover:text-cyan-400 transition-colors cursor-pointer">SYSTEM_ONLINE</span>
           </div>
         </div>
