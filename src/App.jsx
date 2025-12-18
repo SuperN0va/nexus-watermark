@@ -24,7 +24,6 @@ export default function App() {
   const [hiddenText, setHiddenText] = useState(''); 
   const [tiledPreviewUrl, setTiledPreviewUrl] = useState(null);
   
-  const [avatarImage, setAvatarImage] = useState(DEFAULT_AVATAR);
   // 新增：用于标记头像是否加载失败，如果失败则显示默认占位
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
 
@@ -84,19 +83,6 @@ export default function App() {
     reader.readAsDataURL(file);
   };
   
-  // --- 头像上传逻辑 ---
-  const handleAvatarUpload = (e) => {
-    const file = e.target.files[0];
-    if (file && file.type.match('image.*')) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            setAvatarImage(ev.target.result);
-            setAvatarLoadFailed(false); // 重置失败状态
-        };
-        reader.readAsDataURL(file);
-    }
-  };
-
   // --- 生成旋转后的水印贴图 (预览专用) ---
   useEffect(() => {
     if (!isTiled || !watermarkImage) {
@@ -338,7 +324,7 @@ export default function App() {
             </div>
           </div>
           
-          {/* 右侧作者信息 - 点击可更换头像 */}
+          {/* 右侧作者信息 - 固定头像，不可更换 */}
           <div className="hidden md:flex items-center gap-6">
              <div className="flex items-center gap-2 px-3 py-1 border border-cyan-900/50 rounded-full bg-cyan-950/20">
                <ShieldCheck size={14} className="text-cyan-500" />
@@ -352,13 +338,11 @@ export default function App() {
                  </div>
                </div>
                
-               {/* 这里的头像现在是可点击的，并支持上传替换 */}
-               <label className="relative cursor-pointer group">
-                  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                  
-                  {avatarImage && !avatarLoadFailed ? (
+               {/* 头像显示区域 - 移除上传交互 */}
+               <div className="relative group cursor-default">
+                  {!avatarLoadFailed ? (
                     <img 
-                      src={avatarImage} 
+                      src={DEFAULT_AVATAR} 
                       onError={() => setAvatarLoadFailed(true)} // 如果加载失败，切换到占位符
                       alt="avatar" 
                       className="w-8 h-8 rounded-full object-cover border border-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.5)] group-hover:shadow-[0_0_15px_cyan] transition-all" 
@@ -368,12 +352,7 @@ export default function App() {
                        {/* 默认占位 */}
                     </div>
                   )}
-                  
-                  {/* Hover 提示 */}
-                  <div className="absolute top-full right-0 mt-2 w-max px-2 py-1 bg-black border border-cyan-500 text-[10px] text-cyan-400 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
-                     点击临时更换
-                  </div>
-               </label>
+               </div>
 
              </div>
           </div>
